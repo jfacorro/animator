@@ -136,6 +136,10 @@ input[type='checkbox'] { accent-color: var(--accent); }
   padding: 6px 12px; border-radius: 999px; pointer-events: none;
 }
 .brush-cursor { position: absolute; pointer-events: none; border: 1px solid #000a; border-radius: 50%; box-shadow: 0 0 0 1px #fff8; }
+.size-preview { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 5; }
+.size-preview-dot { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 1px #fff, 0 0 0 2px #0006; }
+.size-preview-dot.eraser { background: #fff8; border: 1px dashed #000a; box-shadow: 0 0 0 1px #fff8; }
+.size-preview-label { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); padding: 2px 8px; border-radius: 10px; background: #000b; color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Layers */
 .layers { width: 280px; flex-shrink: 0; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: auto; }
