@@ -1076,6 +1076,17 @@ export default function App() {
           panKey={spaceHeld} onPanned={() => { spacePanned.current = true; }} playing={playing}
           keymap={keymap} symmetry={aids.symmetry} rulers={aids.rulers} onRulersChange={(rulers) => setAids((a) => ({ ...a, rulers }))}
           touchDraws={touchDraws} onUndo={() => setHistory(undo)} onRedo={() => setHistory(redo)}
+          selectionActions={tool !== 'select' || playing ? null : selection ? (
+            <>
+              <button className="icon-btn" aria-label="Delete selection" title="Delete the selected strokes (Delete)" onClick={deleteSelection}><I.Trash /></button>
+              <button className="icon-btn" aria-label="Deselect" title="Clear the selection (Esc)" onClick={() => setSelection(null)}><I.Close /></button>
+            </>
+          ) : paintSel && activeLayer?.paint ? (
+            <>
+              <button className="icon-btn" aria-label="Delete selection" title="Erase the selected paint (Delete)" onClick={() => editPaintArea([1, 0, 0, 1, 0, 0], { remove: true })}><I.Trash /></button>
+              <button className="icon-btn" aria-label="Deselect" title="Clear the selection (Esc)" onClick={() => setPaintSel(null)}><I.Close /></button>
+            </>
+          ) : null}
           onBrushSize={(bigger) => {
             const sz = SIZED[tool];
             if (!sz) return false;

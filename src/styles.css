@@ -135,6 +135,12 @@ input[type='checkbox'] { accent-color: var(--accent); }
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: #000c; color: var(--text);
   padding: 6px 12px; border-radius: 999px; pointer-events: none;
 }
+.selection-actions {
+  position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 2px; padding: 4px; z-index: 5;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 4px 16px #0005;
+}
+.selection-actions .icon-btn { width: 36px; height: 36px; }
+.stage.with-rulers .selection-actions { left: 32px; top: 32px; }
 .brush-cursor { position: absolute; pointer-events: none; border: 1px solid #000a; border-radius: 50%; box-shadow: 0 0 0 1px #fff8; }
 
 /* Layers */

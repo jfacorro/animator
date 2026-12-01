@@ -53,6 +53,8 @@ export interface BrushSettings {
 }
 
 interface Props {
+  /** Buttons for the current selection, floating over the canvas so they work without the side panel or a keyboard. */
+  selectionActions?: React.ReactNode;
   project: Project;
   frame: number;
   activeLayerId: string;
@@ -155,7 +157,7 @@ function outlineBox(pts: Vec[]): Box {
 /** Drawing outside the frame is shown through this, so the frame's edge stays clear. */
 const OUTSIDE_FRAME = 'rgba(42, 44, 49, 0.72)';
 
-export function Stage({ project, frame, activeLayerId, tool, brush, onion, selection, onSelectionChange, paintSelection, onPaintSelectionChange, warp, maskEdit = false, onCommit, onPickColor, panKey, onPanned, playing, keymap, symmetry, rulers, onRulersChange, touchDraws, onUndo, onRedo, onBrushSize }: Props) {
+export function Stage({ project, frame, activeLayerId, tool, brush, onion, selection, onSelectionChange, paintSelection, onPaintSelectionChange, warp, maskEdit = false, onCommit, onPickColor, panKey, onPanned, playing, keymap, symmetry, rulers, onRulersChange, touchDraws, onUndo, onRedo, onBrushSize, selectionActions }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gestureRef = useRef<Gesture | null>(null);
@@ -455,7 +457,7 @@ export function Stage({ project, frame, activeLayerId, tool, brush, onion, selec
 
   // Navigation runs on the whole stage, before the canvas sees the pointer.
   const onNavDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('.view-controls')) return;
+    if ((e.target as HTMLElement).closest('.view-controls, .selection-actions')) return;
     const at = fromCentre(e);
     if (e.pointerType === 'touch') {
       const touches = touchesRef.current;
@@ -1379,6 +1381,7 @@ export function Stage({ project, frame, activeLayerId, tool, brush, onion, selec
         </>
       )}
       {note && <div className="stage-note" role="status">{note}</div>}
+      {selectionActions && <div className="selection-actions" role="group" aria-label="Selection">{selectionActions}</div>}
       <div className="view-controls" role="group" aria-label="View">
         <button className="icon-btn" aria-label="Zoom out" title={`Zoom out (${kh('view.zoomOut')}, or scroll the mouse wheel)`} onClick={() => setView((v) => zoomAt(v, 0.8))}><I.Minus /></button>
         <button className="zoom-value" title={`Zoom level. Click for actual size, 1 pixel per pixel (${kh('view.actual')})`} onClick={() => setView((v) => zoomAt(v, 1 / scale / v.zoom))}>{Math.round(vs * 100)}%</button>
