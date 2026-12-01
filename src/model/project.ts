@@ -234,6 +234,26 @@ export function celStart(layer: Layer, index: number): number {
   return start;
 }
 
+/**
+ * The cels a layer shows as onion skins at `frame`: up to `count` drawings
+ * before (dir -1) or after (dir 1) the current one, nearest first. Blank cels
+ * use up a step but show nothing, so they're left out.
+ */
+export function onionCels(project: Project, layer: Layer, frame: number, dir: -1 | 1, count: number): { index: number; step: number }[] {
+  if (layer.reference || layer.everyFrame) return [];
+  const i = celIndexAt(layer, frame);
+  // Past the end of the layer, the previous drawings are the last ones and there are none after.
+  if (i < 0 && dir === 1) return [];
+  const anchor = i >= 0 ? i : layer.cels.length;
+  const out: { index: number; step: number }[] = [];
+  for (let step = 1; step <= count; step++) {
+    const index = anchor + dir * step;
+    const id = layer.cels[index]?.drawingId;
+    if (id && !isBlank(project.drawings[id])) out.push({ index, step });
+  }
+  return out;
+}
+
 export function drawingAt(project: Project, layer: Layer, frame: number): Drawing | null {
   const i = celIndexAt(layer, frame);
   if (i < 0) return null;
