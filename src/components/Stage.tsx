@@ -168,6 +168,25 @@ export function Stage({ project, frame, activeLayerId, tool, brush, onion, selec
   const [view, setView] = useState<View>(FIT_VIEW);
   const [navigating, setNavigating] = useState(false);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
+  /** The current tool's size in project px, or null if it has none. */
+  const toolSize = tool === 'eraser' ? brush.eraserSize
+    : tool === 'liquify' ? brush.liquifySize ?? 80
+    : tool === 'smudge' || tool === 'blur' ? brush.fxSize ?? 40
+    : tool === 'brush' || tool === 'line' || tool === 'rect' || tool === 'ellipse' ? brush.size
+    : null;
+  // A touch screen has no hover outline, so while the size changes (slider, [ ], wheel) a circle of that size,
+  // at the current zoom, shows in the middle of the canvas for a moment.
+  const [sizePreview, setSizePreview] = useState(false);
+  const lastSize = useRef({ tool, size: toolSize });
+  useEffect(() => {
+    const last = lastSize.current;
+    lastSize.current = { tool, size: toolSize };
+    if (last.tool !== tool || toolSize == null) { setSizePreview(false); return; }
+    if (last.size === toolSize) return;
+    setSizePreview(true);
+    const t = setTimeout(() => setSizePreview(false), 900);
+    return () => clearTimeout(t);
+  }, [tool, toolSize]);
   /** Lasso: what the pointer is over, for its cursor (a corner to resize, inside to move, else draw a loop). */
   const [selHover, setSelHover] = useState<'move' | 'nwse' | 'nesw' | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -884,7 +903,8 @@ export function Stage({ project, frame, activeLayerId, tool, brush, onion, selec
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     // The brush outline follows a mouse, or an Apple Pencil hovering over the screen; never a finger.
     // It's kept in screen px within the stage and drawn outside the zoomed canvas, so it stays sharp at any zoom.
-    if (e.pointerType !== 'touch') {
+    // A finger only shows it while it draws, so the outline peeks out around the fingertip.
+    if (e.pointerType !== 'touch' || gestureRef.current?.pointerId === e.pointerId) {
       const r = wrapRef.current!.getBoundingClientRect();
       setCursor({ x: e.clientX - r.left, y: e.clientY - r.top });
     }
@@ -1015,6 +1035,7 @@ export function Stage({ project, frame, activeLayerId, tool, brush, onion, selec
     const g = gestureRef.current;
     if (!g || g.pointerId !== e.pointerId) return;
     gestureRef.current = null;
+    if (e.pointerType === 'touch') setCursor(null);
     cancelAnimationFrame(rafRef.current);
 
     if (g.type === 'stroke') {
@@ -1163,7 +1184,7 @@ export function Stage({ project, frame, activeLayerId, tool, brush, onion, selec
   const camCorners = camView ? cameraCorners(camView, project.width, project.height) : null;
   const camActive = tool === 'camera';
   const showBrushCursor = (tool === 'brush' || tool === 'eraser' || tool === 'liquify' || tool === 'smudge' || tool === 'blur') && cursor && !blocked && !panKey && !navigating;
-  const cursorSize = (tool === 'eraser' ? brush.eraserSize : tool === 'liquify' ? brush.liquifySize ?? 80 : tool === 'smudge' || tool === 'blur' ? brush.fxSize ?? 40 : brush.size) * scale * view.zoom;
+  const cursorSize = (toolSize ?? brush.size) * scale * view.zoom;
   const canvasClass = tool === 'camera' ? 'camera' : tool === 'eyedropper' ? 'pick' : blocked && EDITS.includes(tool) ? 'blocked' : tool === 'fill' ? 'fill' : tool === 'text' ? 'text' : tool === 'select' ? `select${selHover ? ` ${selHover}` : ''}` : 'draw';
   const hs = 10 / vs; // handle size in project px
 
@@ -1328,6 +1349,15 @@ export function Stage({ project, frame, activeLayerId, tool, brush, onion, selec
           className="brush-cursor"
           style={{ width: cursorSize, height: cursorSize, left: cursor.x - cursorSize / 2, top: cursor.y - cursorSize / 2 }}
         />
+      )}
+      {sizePreview && !showBrushCursor && toolSize != null && (
+        <div className="size-preview" style={{ left: stageSize.w / 2, top: stageSize.h / 2 }} aria-hidden="true">
+          <div
+            className={`size-preview-dot${tool === 'eraser' ? ' eraser' : ''}`}
+            style={{ width: Math.max(2, cursorSize), height: Math.max(2, cursorSize), background: tool === 'eraser' ? undefined : brush.color }}
+          />
+          <span className="size-preview-label" style={{ top: Math.max(2, cursorSize) / 2 + 16 }}>{toolSize} px</span>
+        </div>
       )}
       {rulers && !playing && (
         <>
