@@ -215,7 +215,7 @@ export function LayersPanel(props: Props) {
           All layers
           <input type="checkbox" checked={onion.allLayers} onChange={(e) => props.onOnionChange({ ...onion, allLayers: e.target.checked })} />
         </label>
-        <span className="muted" style={{ fontSize: 11.5 }}>{onion.allLayers ? 'Shows on every unlocked layer.' : 'Shows on the selected layer only.'}</span>
+        <span className="muted" style={{ fontSize: 11.5 }}>{onion.allLayers ? 'Shows on every unlocked layer.' : 'Shows on the selected layer. When it has nothing drawn there, the other layers show instead.'}</span>
       </div>
     </aside>
   );

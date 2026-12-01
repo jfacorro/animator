@@ -2,7 +2,7 @@ import { getStroke } from 'perfect-freehand';
 import { paintStamped } from './stamp';
 import { cameraAt, cameraMatrix, hasCamera } from '../model/camera';
 import { compositeOp, sceneUnits } from '../model/groups';
-import { celIndexAt, isBlank, type Drawing, type FontId, type GrainKind, type Layer, type Paint, type Project, type Stroke } from '../model/project';
+import { celIndexAt, isBlank, onionCels, type Drawing, type FontId, type GrainKind, type Layer, type Paint, type Project, type Stroke } from '../model/project';
 
 export const PAPER = '#fbfaf7';
 export const ONION_BEFORE = '#e5534b';
@@ -972,23 +972,33 @@ export function composeFrame(ctx: CanvasRenderingContext2D, project: Project, fr
     return d && !isBlank(d) ? drawingPic(d) : null;
   };
 
+  // Onion skins for the selected layer only: when it has no drawings to show on
+  // one side (say, nothing drawn on it in the frame before), show the other
+  // layers' drawings on that side instead, so the skin doesn't just vanish.
+  const onion = opts.onion;
+  const selected = onion?.layerId ? project.layers.find((l) => l.id === onion.layerId) : undefined;
+  const selectedHas = (dir: -1 | 1) =>
+    !!onion && !!selected && shown(selected) && onionCels(project, selected, frame, dir, dir < 0 ? onion.before : onion.after).length > 0;
+  const fallBefore = !!onion && onion.layerId !== null && !selectedHas(-1);
+  const fallAfter = !!onion && onion.layerId !== null && !selectedHas(1);
+
   const onionSkins = (target: CanvasRenderingContext2D, layer: Layer, locked: boolean) => {
-    const onion = opts.onion;
-    if (!onion || layer.reference || layer.everyFrame || !(onion.layerId === layer.id || (onion.layerId === null && !locked))) return;
-    const i = celIndexAt(layer, frame);
-    // Past the end of the layer, the previous drawings are the last ones.
-    const anchor = i >= 0 ? i : layer.cels.length;
+    if (!onion) return;
+    const own = onion.layerId === layer.id;
+    const others = !own && !locked;
+    const showBefore = own || (others && (onion.layerId === null || fallBefore));
+    const showAfter = own || (others && (onion.layerId === null || fallAfter));
+    if (!showBefore && !showAfter) return;
     const draw = (index: number, color: string, step: number, count: number) => {
-      const cel = layer.cels[index];
-      const d = cel?.drawingId ? project.drawings[cel.drawingId] : null;
-      if (!d || isBlank(d)) return;
+      const d = project.drawings[layer.cels[index].drawingId!];
       target.globalAlpha = (onion.opacity ?? 0.45) * (1 - (step - 1) / (count + 0.5));
       target.globalCompositeOperation = 'source-over';
       const t = view && d.strokes.length ? viewTint(d, color, VC, ow, oh, w, h) : tintedBitmap(d, color, w, h);
       if (t) put(target, t);
     };
-    for (let k = onion.before; k >= 1; k--) draw(anchor - k, onion.beforeColor ?? ONION_BEFORE, k, onion.before);
-    if (i >= 0) for (let k = onion.after; k >= 1; k--) draw(anchor + k, onion.afterColor ?? ONION_AFTER, k, onion.after);
+    // Furthest first, so the nearest skin sits on top.
+    if (showBefore) for (const c of onionCels(project, layer, frame, -1, onion.before).reverse()) draw(c.index, onion.beforeColor ?? ONION_BEFORE, c.step, onion.before);
+    if (showAfter) for (const c of onionCels(project, layer, frame, 1, onion.after).reverse()) draw(c.index, onion.afterColor ?? ONION_AFTER, c.step, onion.after);
     target.globalAlpha = 1;
   };
 
